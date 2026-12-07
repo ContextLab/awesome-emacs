@@ -248,6 +248,11 @@ else
     rm -f "$log"
     die "the configuration did not load cleanly"
   fi
+  # Emacs starts a gpg-agent to check package signatures and leaves it
+  # running in the background; stop it.
+  if command -v gpgconf >/dev/null 2>&1 && [ -d "$TARGET/elpa/gnupg" ]; then
+    gpgconf --homedir "$TARGET/elpa/gnupg" --kill all >/dev/null 2>&1 || true
+  fi
 fi
 
 # ---------------------------------------------------------------------

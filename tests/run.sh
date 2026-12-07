@@ -81,7 +81,14 @@ fi
 [ -f "$backup/init.el" ] || fail "uninstall touched a foreign configuration"
 pass "uninstall"
 
-# 7. The Emacs tests, against the configuration installed in step 2.
+# 7. No background helper is left running from the installs above.
+sleep 1
+if pgrep -f "gpg-agent --homedir $work" >/dev/null 2>&1; then
+  fail "an install left a gpg-agent running"
+fi
+pass "no leftover background processes"
+
+# 8. The Emacs tests, against the configuration installed in step 2.
 #    Step 4 set ae-prose-width in user.el, which the tests read back.
 "$emacs" --batch \
   --eval "(setq user-emacs-directory (file-name-as-directory \"$target\") package-user-dir (expand-file-name \"elpa\" \"$target\"))" \

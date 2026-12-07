@@ -6,6 +6,10 @@ A ready-made Emacs setup for macOS that looks and behaves like a Mac app:
 it follows the system light and dark appearance, uses the standard Command
 shortcuts and native file panels, and gives each open document a tab.
 
+| Dark | Light |
+|-|-|
+| ![The scratch buffer in dark mode, with a misspelled word underlined](docs/screenshots/dark.png) | ![A LaTeX file in light mode, with the build and view buttons](docs/screenshots/light.png) |
+
 ## Install
 
 ```sh
@@ -52,14 +56,15 @@ Options: `--dir PATH` installs the configuration somewhere other than
   a title bar that blends into the editor, and a toolbar of line icons.
   Text is set in Fira Code; tabs and the status line use the macOS system
   font.
-- **Window.** Opens at 80 by 36, not full screen, showing the scratch
+- **Window.** Opens at 88 by 36, not full screen, showing the scratch
   buffer. The scratch buffer is plain text and is kept between sessions.
 - **Tabs.** One per open document, in the order they were opened.
 - **Mac dialogs.** Native Open and Save panels, a right-click menu, and
   File > Open Recent.
 - **Prose.** Text and Markdown files soft-wrap in a centered column.
 - **Code and LaTeX.** Line numbers; LaTeX uses AUCTeX with `latexmk` and
-  RefTeX.
+  RefTeX. In a LaTeX file the toolbar gains Build PDF and View PDF
+  buttons, and Command-B builds.
 - **Spelling.** Misspelled words are underlined as you type in text,
   Markdown and LaTeX files; right-click one for suggestions. Spell-Check
   Buffer (Tools > Spell Checking, the toolbar button, or Command-;) steps
@@ -78,6 +83,7 @@ Options: `--dir PATH` installs the configuration somewhere other than
 | Command-X / C / V / A | Cut / Copy / Paste / Select All |
 | Command-F / Command-G | Find / Find next |
 | Command-; | Spell-Check Buffer |
+| Command-B | Build the PDF (in LaTeX files) |
 | Shift-Command-[ / ] | Previous / next tab |
 | Command-= / Command-- / Command-0 | Larger / smaller / default text size |
 | Command-L | Go to line |

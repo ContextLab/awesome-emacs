@@ -3,10 +3,11 @@
 ;; Part of awesome-emacs (https://github.com/ContextLab/awesome-emacs).
 ;; This file is replaced on every install; put your own settings in user.el.
 
-;; New windows: 80 columns by 36 lines, never maximized, icon toolbar,
-;; native scroll bar, title bar blended into the editor, padded edges.
+;; New windows: 88 columns by 36 lines (wide enough for the whole toolbar
+;; beside the title), never maximized, icon toolbar, native scroll bar,
+;; title bar blended into the editor, padded edges.
 (setq default-frame-alist
-      '((width . 80)
+      '((width . 88)
         (height . 36)
         (tool-bar-lines . 1)
         (vertical-scroll-bars . right)

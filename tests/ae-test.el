@@ -65,7 +65,14 @@ SPEC is (NAME [TEXT])."
   (ae-test-with-file ("build.tex" "\\documentclass{article}\n")
     (should (equal TeX-command-default "LaTeXMk"))
     (should (assoc "LaTeXMk" TeX-command-list))
-    (should (bound-and-true-p reftex-mode))))
+    (should (bound-and-true-p reftex-mode))
+    ;; LaTeX buffers add no toolbar buttons of their own.
+    (should-not (lookup-key (current-local-map) [tool-bar]))
+    (should-not (local-variable-p 'tool-bar-map))
+    (should-not font-latex-fontify-script)
+    (should (eq (key-binding (kbd "s-b")) 'ae-latex-build)))
+  (should inhibit-startup-buffer-menu)
+  (should (memq 'delete-other-windows window-setup-hook)))
 
 (ert-deftest ae-test-spell-check-buffer-is-the-spell-command ()
   ;; The toolbar button, Cmd-; and the Tools menu all run ispell-buffer.
@@ -188,10 +195,64 @@ SPEC is (NAME [TEXT])."
                          (ae-color 'accent))))
       (ae-apply-appearance start))))
 
+(ert-deftest ae-test-latex-buttons-show-only-in-latex ()
+  (let ((visible (lambda (name)
+                   ;; The raw entry is (NAME menu-item LABEL COMMAND . PROPS).
+                   (let ((entry (assq name (cdr tool-bar-map))))
+                     (should entry)
+                     (eval (plist-get (nthcdr 4 entry) :visible) t)))))
+    (ae-test-with-file ("buttons.tex" "\\documentclass{article}\n")
+      (dolist (name '(sep-4 build view))
+        (should (funcall visible name))))
+    (ae-test-with-file ("buttons.txt" "text")
+      (dolist (name '(sep-4 build view))
+        (should-not (funcall visible name))))))
+
+(ert-deftest ae-test-info-keeps-the-one-toolbar ()
+  ;; Info ships a toolbar of its own; ours stays in place.
+  (with-temp-buffer
+    (Info-mode)
+    (should-not (local-variable-p 'tool-bar-map))
+    (should-not (lookup-key (current-local-map) [tool-bar]))))
+
+(defun ae-test-build-processes ()
+  "Return the live processes of the LaTeX build started by the test."
+  (seq-filter (lambda (process)
+                (and (process-live-p process)
+                     (buffer-live-p (process-buffer process))
+                     (string-match-p "real"
+                                     (buffer-name (process-buffer process)))))
+              (process-list)))
+
+(ert-deftest ae-test-latex-build-makes-a-pdf ()
+  (skip-unless (and (executable-find "latexmk") (executable-find "pdflatex")))
+  (let* ((tex (ae-test-file "real.tex" "\\documentclass{article}\n\\begin{document}\nHello.\n\\end{document}\n"))
+         (pdf (concat (file-name-sans-extension tex) ".pdf"))
+         (buffer (find-file-noselect tex)))
+    (unwind-protect
+        (with-current-buffer buffer
+          (ae-latex-build)
+          (let ((tries 0))
+            (while (and (< tries 600)
+                        (or (not (file-exists-p pdf))
+                            (< (file-attribute-size (file-attributes pdf))
+                               1000)
+                            (ae-test-build-processes)))
+              (accept-process-output nil 0.2)
+              (setq tries (1+ tries))))
+          (should (file-exists-p pdf))
+          (should (> (file-attribute-size (file-attributes pdf)) 1000)))
+      (let ((kill-buffer-query-functions nil))
+        (mapc #'delete-process (ae-test-build-processes))
+        (dolist (b (buffer-list))
+          (when (string-match-p "real" (buffer-name b))
+            (with-current-buffer b (set-buffer-modified-p nil))
+            (kill-buffer b)))))))
+
 (ert-deftest ae-test-toolbar-icons ()
   (should (= (length (cdr tool-bar-map)) (length ae-tool-bar-items)))
   (dolist (item ae-tool-bar-items)
-    (when (cdr item)
+    (when (nth 2 item)
       (should (commandp (nth 2 item)))
       ;; The image asks for a transparent background.
       (let ((image (ae-icon-image (car item))))

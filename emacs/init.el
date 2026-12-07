@@ -6,7 +6,7 @@
 
 ;;; Code:
 
-(defconst ae-version "0.1.0" "Version of the awesome-emacs configuration.")
+(defconst ae-version "1.0.0" "Version of the awesome-emacs configuration.")
 
 (defgroup awesome-emacs nil
   "Emacs that behaves like a Mac app."
@@ -472,7 +472,9 @@ Run after a theme loads, since a theme resets these faces."
     (copy   . "<rect x='9' y='9' width='12' height='12' rx='2'/><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/>")
     (paste  . "<rect x='8' y='2' width='8' height='4' rx='1'/><path d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/>")
     (search . "<circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/>")
-    (spell  . "<path d='M3 16l4-10 4 10M4.5 12.5h5M13 17l3 3 5-6'/>"))
+    (spell  . "<path d='M3 16l4-10 4 10M4.5 12.5h5M13 17l3 3 5-6'/>")
+    (build  . "<path d='M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z'/>")
+    (view   . "<path d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/>"))
   "SVG shapes for the toolbar icons, on a 24 by 24 grid.")
 
 (defun ae-icon-svg (name)
@@ -503,19 +505,41 @@ show on the toolbar."
     (paste "Paste" yank)
     (sep-3)
     (search "Find" isearch-forward)
-    (spell "Spell-Check Buffer" ispell-buffer))
-  "Toolbar buttons as (ICON LABEL COMMAND); a bare (NAME) is a separator.")
+    (spell "Spell-Check Buffer" ispell-buffer)
+    (sep-4 nil nil ae-latex-buffer-p)
+    (build "Build PDF" ae-latex-build ae-latex-buffer-p)
+    (view "View PDF" ae-latex-view ae-latex-buffer-p))
+  "Toolbar buttons as (ICON LABEL COMMAND [SHOW-P]).
+An entry without a COMMAND is a separator.  A button with SHOW-P is
+shown only in buffers where that function returns non-nil.")
+
+(defun ae-latex-buffer-p ()
+  "Return non-nil when the current buffer is a LaTeX document."
+  (derived-mode-p 'LaTeX-mode 'latex-mode))
+
+(defun ae-latex-build ()
+  "Save the LaTeX document and build its PDF with latexmk."
+  (interactive)
+  (let ((TeX-save-query nil))
+    (TeX-save-document #'TeX-master-file))
+  (TeX-command "LaTeXMk" #'TeX-master-file -1))
+
+(defun ae-latex-view ()
+  "Open the PDF built from the LaTeX document."
+  (interactive)
+  (TeX-view))
 
 (defun ae-build-tool-bar ()
   "Replace the default toolbar with the awesome-emacs one."
   (let ((map (make-sparse-keymap)))
     (dolist (item ae-tool-bar-items)
-      (if (cdr item)
-          (define-key-after map (vector (car item))
-            `(menu-item ,(nth 1 item) ,(nth 2 item)
-                        :image ,(ae-icon-image (car item))
-                        :help ,(nth 1 item)))
-        (define-key-after map (vector (car item)) menu-bar-separator)))
+      (let ((show (and (nth 3 item) `(:visible (,(nth 3 item))))))
+        (define-key-after map (vector (car item))
+          (if (nth 2 item)
+              `(menu-item ,(nth 1 item) ,(nth 2 item)
+                          :image ,(ae-icon-image (car item))
+                          :help ,(nth 1 item) ,@show)
+            `(menu-item "--" nil ,@show)))))
     (setq tool-bar-map map)))
 
 (tool-bar-mode 1)
@@ -554,9 +578,32 @@ show on the toolbar."
   "Give the first window the size asked for in `default-frame-alist'."
   (when (display-graphic-p)
     (set-frame-size nil
-                    (alist-get 'width default-frame-alist 80)
+                    (alist-get 'width default-frame-alist 88)
                     (alist-get 'height default-frame-alist 36))))
 (add-hook 'window-setup-hook #'ae-size-first-frame)
+
+;; Opening several files at once (from the command line) shows the last
+;; one in a single window, each file in its own tab, with no buffer list.
+(setq inhibit-startup-buffer-menu t)
+(add-hook 'window-setup-hook #'delete-other-windows)
+
+;; One toolbar everywhere: some modes add buttons of their own, drawn in
+;; a different style (preview-latex, Info).  Drop those so every icon in
+;; the toolbar comes from `ae-icon-shapes'.
+(defun ae-keep-one-tool-bar ()
+  "Remove toolbar buttons that the current major mode added."
+  (when (local-variable-p 'tool-bar-map)
+    (kill-local-variable 'tool-bar-map))
+  (let ((map (current-local-map)))
+    (when (and map (lookup-key map [tool-bar]))
+      (define-key map [tool-bar] nil t))))
+(add-hook 'after-change-major-mode-hook #'ae-keep-one-tool-bar 90)
+
+;; LaTeX: Command-B builds, and sub- and superscripts stay on the text
+;; line so lines keep an even height.
+(setq font-latex-fontify-script nil)
+(with-eval-after-load 'latex
+  (define-key LaTeX-mode-map (kbd "s-b") #'ae-latex-build))
 (add-hook 'server-after-make-frame-hook
           (lambda () (ae-apply-appearance (ae-system-appearance))))
 

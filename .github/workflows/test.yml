@@ -1,0 +1,26 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  install-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install (first run)
+        run: ./install.sh
+
+      - name: Install again (must change nothing)
+        run: |
+          ./install.sh | tee second-run.log
+          grep -q "Nothing to do" second-run.log
+
+      - name: Run the checks
+        run: |
+          brew list --formula --versions shellcheck >/dev/null 2>&1 || brew install shellcheck
+          tests/run.sh

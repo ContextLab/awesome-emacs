@@ -52,8 +52,7 @@ SPEC is (NAME [TEXT])."
   (ae-test-with-file ("prose.txt" "Some text.")
     (should visual-line-mode)
     (should visual-fill-column-mode)
-    (should (= visual-fill-column-width ae-prose-width))
-    (should-not (bound-and-true-p flyspell-mode))))
+    (should (= visual-fill-column-width ae-prose-width))))
 
 (ert-deftest ae-test-latex-and-code-get-line-numbers ()
   (ae-test-with-file ("paper.tex" "\\section{Methods}\n")
@@ -83,10 +82,28 @@ SPEC is (NAME [TEXT])."
     (should (equal (split-string (buffer-string) "\n" t)
                    '("suplementary")))))
 
-(ert-deftest ae-test-spell-as-you-type-is-opt-in ()
-  (let ((ae-spell-as-you-type t))
-    (ae-test-with-file ("typed.txt" "word")
-      (should (bound-and-true-p flyspell-mode)))))
+(ert-deftest ae-test-spell-as-you-type-is-on-by-default ()
+  (should (eq (default-toplevel-value 'ae-spell-as-you-type) t))
+  (ae-test-with-file ("typed.txt" "the suplementary panel")
+    (should (bound-and-true-p flyspell-mode))
+    ;; The real checker marks the misspelled word, and only that word.
+    (flyspell-buffer)
+    (let ((marked (seq-filter #'flyspell-overlay-p
+                              (overlays-in (point-min) (point-max)))))
+      (should (= (length marked) 1))
+      (should (equal (buffer-substring (overlay-start (car marked))
+                                       (overlay-end (car marked)))
+                     "suplementary"))))
+  ;; Right-click on a marked word offers corrections.
+  (should (eq (lookup-key flyspell-mouse-map [down-mouse-3])
+              'flyspell-correct-word))
+  (ae-test-with-file ("paper2.tex" "\\section{Methods}\n")
+    (should (bound-and-true-p flyspell-mode))))
+
+(ert-deftest ae-test-spell-as-you-type-can-be-turned-off ()
+  (let ((ae-spell-as-you-type nil))
+    (ae-test-with-file ("quiet.txt" "word")
+      (should-not (bound-and-true-p flyspell-mode)))))
 
 (ert-deftest ae-test-scratch-is-kept-between-sessions ()
   (let ((ae-scratch-file (ae-test-file "scratch.txt" "kept text\n"))
@@ -176,6 +193,11 @@ SPEC is (NAME [TEXT])."
   (dolist (item ae-tool-bar-items)
     (when (cdr item)
       (should (commandp (nth 2 item)))
+      ;; The image asks for a transparent background.
+      (let ((image (ae-icon-image (car item))))
+        (should (eq (plist-get (cdr image) :type) 'svg))
+        (should (eq (plist-get (cdr image) :mask) 'heuristic))
+        (should (equal (plist-get (cdr image) :background) (ae-color 'bg))))
       (let ((svg (ae-icon-svg (car item))))
         (should (string-search (ae-color 'icon) svg))
         (with-temp-buffer

@@ -13,9 +13,10 @@
   :group 'environment
   :prefix "ae-")
 
-(defcustom ae-spell-as-you-type nil
+(defcustom ae-spell-as-you-type t
   "Non-nil underlines misspelled words while typing in prose buffers.
-The default is to check on request with Spell-Check Buffer (Cmd-;)."
+Right-click an underlined word for suggestions.  Spell-Check Buffer
+(Cmd-;) walks through the whole document either way."
   :type 'boolean)
 
 (defcustom ae-prose-width 84
@@ -268,6 +269,12 @@ The scratch buffer cannot be closed."
 (setq ispell-program-name (or (executable-find "aspell") "aspell")
       ispell-dictionary "en_US")
 
+;; Right-clicking an underlined word offers its corrections, as in other
+;; Mac apps, in place of the general right-click menu.
+(with-eval-after-load 'flyspell
+  (define-key flyspell-mouse-map [down-mouse-3] #'flyspell-correct-word)
+  (define-key flyspell-mouse-map [mouse-3] #'ignore))
+
 (defun ae-prose-setup ()
   "Set up a prose buffer: soft wrap, centered column, optional spelling."
   (visual-line-mode 1)
@@ -473,6 +480,16 @@ Run after a theme loads, since a theme resets these faces."
   (format "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%s' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'>%s</svg>"
           (ae-color 'icon) (alist-get name ae-icon-shapes)))
 
+(defun ae-icon-image (name)
+  "Return the toolbar image for the icon NAME, with a clear background.
+Emacs draws an SVG on a solid rectangle in the window color; the
+heuristic mask turns that rectangle transparent so only the strokes
+show on the toolbar."
+  (create-image (ae-icon-svg name) 'svg t
+                :ascent 'center
+                :background (ae-color 'bg)
+                :mask 'heuristic))
+
 (defconst ae-tool-bar-items
   '((new "New" ae-new-document)
     (open "Open" ae-open-file)
@@ -496,8 +513,7 @@ Run after a theme loads, since a theme resets these faces."
       (if (cdr item)
           (define-key-after map (vector (car item))
             `(menu-item ,(nth 1 item) ,(nth 2 item)
-                        :image ,(create-image (ae-icon-svg (car item))
-                                              'svg t :ascent 'center)
+                        :image ,(ae-icon-image (car item))
                         :help ,(nth 1 item)))
         (define-key-after map (vector (car item)) menu-bar-separator)))
     (setq tool-bar-map map)))

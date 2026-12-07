@@ -60,8 +60,10 @@ Options: `--dir PATH` installs the configuration somewhere other than
 - **Prose.** Text and Markdown files soft-wrap in a centered column.
 - **Code and LaTeX.** Line numbers; LaTeX uses AUCTeX with `latexmk` and
   RefTeX.
-- **Spelling.** Spell-Check Buffer (Tools > Spell Checking, the toolbar
-  button, or Command-;) steps through the document with aspell.
+- **Spelling.** Misspelled words are underlined as you type in text,
+  Markdown and LaTeX files; right-click one for suggestions. Spell-Check
+  Buffer (Tools > Spell Checking, the toolbar button, or Command-;) steps
+  through the whole document. Both use aspell.
 - **File types.** Markdown, LaTeX, BibTeX, YAML, JSON, TOML, HTML, CSS,
   shell scripts, and MATLAB/Octave `.m` files.
 
@@ -90,7 +92,7 @@ characters. All standard Emacs key bindings keep working.
 installer. For example:
 
 ```elisp
-(setq ae-spell-as-you-type t)   ; underline misspellings while typing
+(setq ae-spell-as-you-type nil) ; no underlining of misspellings while typing
 (setq ae-prose-width 100)       ; wider centered text column
 ```
 
